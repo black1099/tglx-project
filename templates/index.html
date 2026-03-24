@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Account Manager</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            position: relative;
+        }
+        .header h1 {
+            color: #0088cc;
+        }
+        .lang-btn {
+            position: absolute;
+            right: 0;
+            padding: 6px 14px;
+            border: 1px solid #0088cc;
+            border-radius: 8px;
+            background: #fff;
+            color: #0088cc;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .lang-btn:hover {
+            background: #0088cc;
+            color: #fff;
+        }
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .card h2 {
+            margin-bottom: 16px;
+            font-size: 18px;
+            color: #0088cc;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #0088cc;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: #0088cc;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #006daa; }
+        .btn-primary:disabled {
+            background: #99cce6;
+            cursor: not-allowed;
+        }
+        .btn-danger {
+            background: #e53935;
+            color: #fff;
+            padding: 6px 14px;
+            font-size: 13px;
+        }
+        .btn-danger:hover { background: #c62828; }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+            padding: 6px 14px;
+            font-size: 13px;
+        }
+        .btn-secondary:hover { background: #bdbdbd; }
+        .alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 14px;
+        }
+        .alert-info { background: #e3f2fd; color: #1565c0; }
+        .alert-error { background: #ffebee; color: #c62828; }
+        .alert-success { background: #e8f5e9; color: #2e7d32; }
+        .hidden { display: none; }
+        .step { display: none; }
+        .step.active { display: block; }
+        .account-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .account-item:last-child { border-bottom: none; }
+        .account-phone {
+            font-weight: 500;
+            font-size: 15px;
+        }
+        .account-status {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 10px;
+        }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-inactive { background: #f5f5f5; color: #999; }
+        .account-actions { display: flex; gap: 8px; }
+        .messages-panel {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 12px;
+            background: #fafafa;
+        }
+        .msg-item {
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            background: #fff;
+            border-radius: 8px;
+            border-left: 3px solid #0088cc;
+        }
+        .msg-item:last-child { margin-bottom: 0; }
+        .msg-text {
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .msg-date {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .no-messages {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+        .loading {
+            text-align: center;
+            color: #999;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 id="title"></h1>
+            <button class="lang-btn" onclick="toggleLang()" id="langBtn"></button>
+        </div>
+
+        <!-- Login Card -->
+        <div class="card" id="loginCard">
+            <h2 id="loginTitle"></h2>
+            <div id="loginAlert" class="alert hidden"></div>
+
+            <!-- Step 1: Phone -->
+            <div class="step active" id="step1">
+                <div class="form-group">
+                    <label id="phoneLabel"></label>
+                    <input type="text" id="phoneInput" placeholder="+8613800138000">
+                </div>
+                <button class="btn btn-primary" onclick="sendCode()" id="sendCodeBtn"></button>
+            </div>
+
+            <!-- Step 2: Code -->
+            <div class="step" id="step2">
+                <div class="form-group">
+                    <label id="codeLabel"></label>
+                    <input type="text" id="codeInput" placeholder="12345">
+                </div>
+                <div class="form-group hidden" id="passwordGroup">
+                    <label id="passwordLabel"></label>
+                    <input type="password" id="passwordInput">
+                </div>
+                <button class="btn btn-primary" onclick="doLogin()" id="loginBtn"></button>
+                <button class="btn btn-secondary" onclick="resetLogin()" style="margin-left:8px;" id="backBtn"></button>
+            </div>
+        </div>
+
+        <!-- Accounts Card -->
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h2 style="margin-bottom:0;" id="accountsTitle"></h2>
+                <button class="btn btn-secondary" onclick="loadAccounts()" id="refreshAccountsBtn"></button>
+            </div>
+            <div id="accountsList">
+                <div class="loading" id="accountsLoading"></div>
+            </div>
+        </div>
+
+        <!-- Messages Card -->
+        <div class="card hidden" id="messagesCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <h2 style="margin-bottom:0;" id="messagesTitle"><span id="msgPhone"></span></h2>
+                <button class="btn btn-secondary" onclick="refreshMessages()" id="refreshMsgBtn"></button>
+            </div>
+            <div id="messagesPanel" class="messages-panel">
+                <div class="no-messages" id="defaultMsgHint"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const i18n = {
+            zh: {
+                title: 'Telegram 账号管理器',
+                langBtn: 'EN',
+                loginTitle: '托管新账号',
+                phoneLabel: '手机号码',
+                sendCodeBtn: '发送验证码',
+                codeLabel: '验证码',
+                passwordLabel: '两步验证密码',
+                passwordPlaceholder: '请输入两步验证密码',
+                loginBtn: '登录',
+                backBtn: '返回',
+                accountsTitle: '已托管账号',
+                refreshBtn: '刷新',
+                accountsLoading: '加载中...',
+                noAccounts: '暂无托管账号。',
+                online: '在线',
+                offline: '离线',
+                messagesBtn: '消息',
+                removeBtn: '删除',
+                messagesTitle: 'Telegram 官方消息 — ',
+                defaultMsgHint: '点击账号查看消息。',
+                loadingMsg: '加载消息中...',
+                noMessages: '暂无 Telegram 官方消息。',
+                removeConfirm: '确定删除账号 {phone}？这将删除 session 文件。',
+                alertPhoneRequired: '请输入手机号码。',
+                alertCodeSent: '验证码已发送！请查看 Telegram。',
+                alertAlreadyLoggedIn: '已登录：{name} (ID: {id})',
+                alertSendFailed: '发送验证码失败。',
+                alertCodeRequired: '请输入验证码。',
+                alertLoginSuccess: '登录成功！欢迎 {name}',
+                alert2fa: '需要两步验证，请输入密码。',
+                alertLoginFailed: '登录失败。',
+            },
+            en: {
+                title: 'Telegram Account Manager',
+                langBtn: '中文',
+                loginTitle: 'Host New Account',
+                phoneLabel: 'Phone Number',
+                sendCodeBtn: 'Send Code',
+                codeLabel: 'Verification Code',
+                passwordLabel: 'Two-Factor Password',
+                passwordPlaceholder: 'Enter 2FA password',
+                loginBtn: 'Login',
+                backBtn: 'Back',
+                accountsTitle: 'Hosted Accounts',
+                refreshBtn: 'Refresh',
+                accountsLoading: 'Loading...',
+                noAccounts: 'No hosted accounts yet.',
+                online: 'Online',
+                offline: 'Offline',
+                messagesBtn: 'Messages',
+                removeBtn: 'Remove',
+                messagesTitle: 'Messages from Telegram Official — ',
+                defaultMsgHint: 'Click an account to view messages.',
+                loadingMsg: 'Loading messages...',
+                noMessages: 'No messages from Telegram Official.',
+                removeConfirm: 'Remove account {phone}? This will delete the session file.',
+                alertPhoneRequired: 'Please enter a phone number.',
+                alertCodeSent: 'Verification code sent! Check your Telegram.',
+                alertAlreadyLoggedIn: 'Already logged in as {name} (ID: {id})',
+                alertSendFailed: 'Failed to send code.',
+                alertCodeRequired: 'Please enter the verification code.',
+                alertLoginSuccess: 'Login successful! Welcome {name}',
+                alert2fa: 'Two-factor authentication required. Enter your password.',
+                alertLoginFailed: 'Login failed.',
+            }
+        };
+
+        let currentLang = localStorage.getItem('lang') || 'zh';
+        let currentPhone = '';
+
+        function t(key) { return i18n[currentLang][key] || key; }
+
+        function applyLang() {
+            document.getElementById('title').textContent = t('title');
+            document.getElementById('langBtn').textContent = t('langBtn');
+            document.getElementById('loginTitle').textContent = t('loginTitle');
+            document.getElementById('phoneLabel').textContent = t('phoneLabel');
+            document.getElementById('sendCodeBtn').textContent = t('sendCodeBtn');
+            document.getElementById('codeLabel').textContent = t('codeLabel');
+            document.getElementById('passwordLabel').textContent = t('passwordLabel');
+            document.getElementById('passwordInput').placeholder = t('passwordPlaceholder');
+            document.getElementById('loginBtn').textContent = t('loginBtn');
+            document.getElementById('backBtn').textContent = t('backBtn');
+            document.getElementById('accountsTitle').textContent = t('accountsTitle');
+            document.getElementById('refreshAccountsBtn').textContent = t('refreshBtn');
+            document.getElementById('accountsLoading').textContent = t('accountsLoading');
+            document.getElementById('refreshMsgBtn').textContent = t('refreshBtn');
+            document.getElementById('defaultMsgHint').textContent = t('defaultMsgHint');
+            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+            if (currentPhone) {
+                document.getElementById('messagesTitle').innerHTML = t('messagesTitle') + '<span id="msgPhone">' + esc(currentPhone) + '</span>';
+            }
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            localStorage.setItem('lang', currentLang);
+            applyLang();
+            loadAccounts();
+        }
+
+        async function api(url, data) {
+            const opts = data
+                ? { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) }
+                : { method: 'GET' };
+            const res = await fetch(url, opts);
+            return res.json();
+        }
+
+        function showAlert(msg, type) {
+            const el = document.getElementById('loginAlert');
+            el.className = `alert alert-${type}`;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function hideAlert() {
+            document.getElementById('loginAlert').classList.add('hidden');
+        }
+
+        function setStep(n) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + n).classList.add('active');
+        }
+
+        function resetLogin() {
+            setStep(1);
+            hideAlert();
+            document.getElementById('codeInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordGroup').classList.add('hidden');
+        }
+
+        async function sendCode() {
+            const phone = document.getElementById('phoneInput').value.trim();
+            if (!phone) { showAlert(t('alertPhoneRequired'), 'error'); return; }
+            hideAlert();
+            const r = await api('/api/send-code', { phone });
+            if (r.status === 'code_sent') {
+                showAlert(t('alertCodeSent'), 'info');
+                setStep(2);
+            } else if (r.status === 'already_logged_in') {
+                showAlert(t('alertAlreadyLoggedIn').replace('{name}', r.name).replace('{id}', r.user_id), 'success');
+                loadAccounts();
+            } else {
+                showAlert(r.message || t('alertSendFailed'), 'error');
+            }
+        }
+
+        async function doLogin() {
+            const phone = document.getElementById('phoneInput').value.trim();
+            const code = document.getElementById('codeInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            if (!code) { showAlert(t('alertCodeRequired'), 'error'); return; }
+            hideAlert();
+            const r = await api('/api/login', { phone, code, password: password || null });
+            if (r.status === 'success') {
+                showAlert(t('alertLoginSuccess').replace('{name}', r.name), 'success');
+                resetLogin();
+                loadAccounts();
+            } else if (r.status === 'need_2fa') {
+                showAlert(t('alert2fa'), 'info');
+                document.getElementById('passwordGroup').classList.remove('hidden');
+                document.getElementById('passwordInput').focus();
+            } else {
+                showAlert(r.message || t('alertLoginFailed'), 'error');
+            }
+        }
+
+        async function loadAccounts() {
+            const r = await api('/api/accounts');
+            const el = document.getElementById('accountsList');
+            if (!r.accounts || r.accounts.length === 0) {
+                el.innerHTML = `<div class="no-messages">${t('noAccounts')}</div>`;
+                return;
+            }
+            el.innerHTML = r.accounts.map(a => `
+                <div class="account-item">
+                    <div>
+                        <span class="account-phone">${esc(a.phone)}</span>
+                        <span class="account-status ${a.active ? 'status-active' : 'status-inactive'}">${a.active ? t('online') : t('offline')}</span>
+                    </div>
+                    <div class="account-actions">
+                        <button class="btn btn-primary" style="padding:6px 14px;font-size:13px;" onclick="viewMessages('${esc(a.phone)}')">${t('messagesBtn')}</button>
+                        <button class="btn btn-danger" onclick="removeAccount('${esc(a.phone)}')">${t('removeBtn')}</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function viewMessages(phone) {
+            currentPhone = phone;
+            document.getElementById('messagesTitle').innerHTML = t('messagesTitle') + '<span id="msgPhone">' + esc(phone) + '</span>';
+            document.getElementById('messagesCard').classList.remove('hidden');
+            document.getElementById('messagesPanel').innerHTML = `<div class="loading">${t('loadingMsg')}</div>`;
+            const r = await api('/api/messages', { phone });
+            renderMessages(r);
+        }
+
+        async function refreshMessages() {
+            if (!currentPhone) return;
+            document.getElementById('messagesPanel').innerHTML = `<div class="loading">${t('loadingMsg')}</div>`;
+            const r = await api('/api/messages', { phone: currentPhone });
+            renderMessages(r);
+        }
+
+        function renderMessages(r) {
+            const el = document.getElementById('messagesPanel');
+            if (r.status !== 'success' || !r.messages || r.messages.length === 0) {
+                el.innerHTML = `<div class="no-messages">${r.message || t('noMessages')}</div>`;
+                return;
+            }
+            el.innerHTML = r.messages.map(m => `
+                <div class="msg-item">
+                    <div class="msg-text">${esc(m.text)}</div>
+                    <div class="msg-date">${formatDate(m.date)}</div>
+                </div>
+            `).join('');
+        }
+
+        async function removeAccount(phone) {
+            if (!confirm(t('removeConfirm').replace('{phone}', phone))) return;
+            await fetch(`/api/accounts/${encodeURIComponent(phone)}`, { method: 'DELETE' });
+            if (currentPhone === phone) {
+                document.getElementById('messagesCard').classList.add('hidden');
+                currentPhone = '';
+            }
+            loadAccounts();
+        }
+
+        function esc(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function formatDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            return d.toLocaleString(currentLang === 'zh' ? 'zh-CN' : 'en-US');
+        }
+
+        // Enter key support
+        document.getElementById('phoneInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+        document.getElementById('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+        document.getElementById('passwordInput').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+        // Init
+        applyLang();
+        loadAccounts();
+    </script>
+</body>
+</html>
